@@ -28,7 +28,12 @@
 
     <div class="grid2">
       <label class="field"><span>Font</span><select id="font"></select></label>
-      <label class="field"><span>Bảng màu</span><select id="palette"></select></label>
+      <label class="field"><span>Màu có sẵn</span><select id="palette"></select></label>
+    </div>
+
+    <div class="field">
+      <span>Màu <button type="button" id="resetColors" class="link">Đặt lại</button></span>
+      <div class="colors" id="colors"></div>
     </div>
 
     <div class="grid2">
@@ -43,22 +48,12 @@
     </div>
 
     <div id="plainOpts" class="plain">
-      <div class="grid3">
-        <label class="field"><span>Màu chữ</span><input id="fill" type="color" value="#2a1b8f"></label>
-        <label class="field"><span>Màu viền</span><input id="outline" type="color" value="#ffffff"></label>
-        <label class="field"><span>Viền <b id="owV"></b></span><input id="ow" type="range" min="0" max="30" step="1" value="0"></label>
-      </div>
+      <label class="field"><span>Độ dày viền <b id="owV"></b></span><input id="ow" type="range" min="0" max="30" step="1" value="0"></label>
       <label class="check"><input id="shadow" type="checkbox"> Bóng đổ cứng</label>
     </div>
   </section>
 
   <section class="card preview" aria-label="Xem trước">
-    <div class="bgs" id="bgs" role="radiogroup" aria-label="Nền xem trước">
-      <button data-bg="checker" class="on">Ô caro</button>
-      <button data-bg="sky">Trời NeoPop</button>
-      <button data-bg="white">Trắng</button>
-      <button data-bg="dark">Tối</button>
-    </div>
     <div class="stage checker" id="stage"><div id="out"></div></div>
     <p class="meta" id="meta"></p>
     <div class="actions">

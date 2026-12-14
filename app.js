@@ -5,22 +5,37 @@
   const $ = (id) => document.getElementById(id);
   const NAVY = "#2e2a6b";
 
+  // fields: the colors the user can pick for a style; palettes: presets that fill those fields.
   const STYLES = {
-    title3d: { label: "Tiêu đề 3D", hint: "Khối nổi bạc hà, tím", font: "display-black", size: 170, palettes: {
-      "Bạc hà": { top: ["#ffffff", "#f3fffb"], bottom: ["#bfffe8", "#7ff0d2"], depth: ["#a47bff", "#4b22c8"] },
-      "Vàng chanh": { top: ["#ffffff", "#fffbe0"], bottom: ["#fff1a6", "#ffd84d"], depth: ["#ffb35c", "#d9531a"] },
-      "Hồng kẹo": { top: ["#ffffff", "#fff0f8"], bottom: ["#ffc9e6", "#ff8fc6"], depth: ["#b78bff", "#5a2fd6"] },
-      "Trắng xanh": { top: ["#ffffff", "#f4fbff"], bottom: ["#d8f4ff", "#9fe3ff"], depth: ["#5ba8ff", "#1f3fb8"] } } },
-    badge: { label: "Huy hiệu", hint: "Chữ trắng trên viên thuốc", font: "display", size: 72, palettes: {
-      "Hồng cam": { from: "#ff5fb8", to: "#ff8a3d", text: "#ffffff", textShadow: "#b0247a", shadow: "#5a2fd6" },
-      "Tím xanh": { from: "#7a4dff", to: "#27c8ff", text: "#ffffff", textShadow: "#3a1fa8", shadow: "#2a1b8f" },
-      "Bạc hà": { from: "#22e1c7", to: "#9bff5a", text: "#1a1040", textShadow: "#ffffff", shadow: "#12a6b0" },
-      "Vàng": { from: "#fff06a", to: "#ffb23d", text: "#3a1fa8", textShadow: "#ffffff", shadow: "#d9531a" } } },
-    candy: { label: "Candy viền", hint: "Viền tím than, khối pastel", font: "candy", size: 170, palettes: {
-      "Hồng": { face: "#ffffff", depth: "#ff8fc6" }, "Lavender": { face: "#ffffff", depth: "#a99cff" },
-      "Bạc hà": { face: "#ffffff", depth: "#8ff3d6" }, "Vàng": { face: "#ffffff", depth: "#ffd46b" },
-      "Mặt vàng": { face: "#ffe98a", depth: "#ff9db0" } } },
-    plain: { label: "Chữ trơn", hint: "Một màu, viền tuỳ chọn", font: "text", size: 64, palettes: { "Tuỳ chỉnh": {} } }
+    title3d: { label: "Tiêu đề 3D", hint: "Khối nổi bạc hà, tím", font: "display-black", size: 170,
+      fields: [["top", "Nửa trên"], ["bottom", "Nửa dưới"], ["depthLight", "Khối (sáng)"], ["depthDark", "Khối (tối)"], ["shade", "Bóng đổ"]],
+      palettes: {
+        "Bạc hà": { top: "#f3fffb", bottom: "#7ff0d2", depthLight: "#a47bff", depthDark: "#4b22c8", shade: "#1a0b5c" },
+        "Vàng chanh": { top: "#fffbe0", bottom: "#ffd84d", depthLight: "#ffb35c", depthDark: "#d9531a", shade: "#5a1a0b" },
+        "Hồng kẹo": { top: "#fff0f8", bottom: "#ff8fc6", depthLight: "#b78bff", depthDark: "#5a2fd6", shade: "#1a0b5c" },
+        "Trắng xanh": { top: "#f4fbff", bottom: "#9fe3ff", depthLight: "#5ba8ff", depthDark: "#1f3fb8", shade: "#0b1a5c" } } },
+    badge: { label: "Huy hiệu", hint: "Chữ trắng trên viên thuốc", font: "display", size: 72,
+      fields: [["from", "Nền (trái)"], ["to", "Nền (phải)"], ["text", "Chữ"], ["textShadow", "Bóng chữ"], ["rim", "Viền"], ["shadow", "Bóng đế"]],
+      palettes: {
+        "Hồng cam": { from: "#ff5fb8", to: "#ff8a3d", text: "#ffffff", textShadow: "#b0247a", rim: "#ffffff", shadow: "#5a2fd6" },
+        "Tím xanh": { from: "#7a4dff", to: "#27c8ff", text: "#ffffff", textShadow: "#3a1fa8", rim: "#ffffff", shadow: "#2a1b8f" },
+        "Bạc hà": { from: "#22e1c7", to: "#9bff5a", text: "#1a1040", textShadow: "#ffffff", rim: "#ffffff", shadow: "#12a6b0" },
+        "Vàng": { from: "#fff06a", to: "#ffb23d", text: "#3a1fa8", textShadow: "#ffffff", rim: "#ffffff", shadow: "#d9531a" } } },
+    candy: { label: "Candy viền", hint: "Viền tím than, khối pastel", font: "candy", size: 170,
+      fields: [["face", "Mặt chữ"], ["depth", "Khối"], ["line", "Nét viền"], ["halo", "Viền sticker"]],
+      palettes: {
+        "Hồng": { face: "#ffffff", depth: "#ff8fc6", line: NAVY, halo: "#ffffff" },
+        "Lavender": { face: "#ffffff", depth: "#a99cff", line: NAVY, halo: "#ffffff" },
+        "Bạc hà": { face: "#ffffff", depth: "#8ff3d6", line: NAVY, halo: "#ffffff" },
+        "Vàng": { face: "#ffffff", depth: "#ffd46b", line: NAVY, halo: "#ffffff" },
+        "Mặt vàng": { face: "#ffe98a", depth: "#ff9db0", line: NAVY, halo: "#ffffff" } } },
+    plain: { label: "Chữ trơn", hint: "Một màu, viền tuỳ chọn", font: "text", size: 64,
+      fields: [["fill", "Chữ"], ["outline", "Viền"], ["shade", "Bóng đổ"]],
+      palettes: {
+        "Tím đậm": { fill: "#2a1b8f", outline: "#ffffff", shade: NAVY },
+        "Trắng": { fill: "#ffffff", outline: "#2a1b8f", shade: "#1a0b5c" },
+        "Hồng": { fill: "#ff4fa3", outline: "#ffffff", shade: "#5a2fd6" },
+        "Bạc hà": { fill: "#22e1c7", outline: "#1a1040", shade: "#1a1040" } } }
   };
   const EXAMPLES = ["THI THỬ", "VẬT LÝ ĐẠI CƯƠNG 2", "ĐĂNG KÝ", "CHECK MAIL!", "ĐỀ THI", "KẾT QUẢ", "08:00 · 10/01/2027", "Hạn chót: 31/12/2026"];
 
@@ -84,11 +99,12 @@
     const k = size / 170, N = 9, dx = 0.9 * k, dy = 2.1 * k;
     let defs = "", body = "";
     const all = L.lines.map((l) => l.d).join("");
-    body += P(all, `fill="#1a0b5c" opacity="0.28"`, dx * N + 2 * k, dy * N + 12 * k);
-    for (let e = N; e >= 1; e--) body += P(all, `fill="${lerp(pal.depth[0], pal.depth[1], (e - 1) / (N - 1))}"`, dx * e, dy * e);
+    body += P(all, `fill="${pal.shade}" opacity="0.28"`, dx * N + 2 * k, dy * N + 12 * k);
+    for (let e = N; e >= 1; e--) body += P(all, `fill="${lerp(pal.depthLight, pal.depthDark, (e - 1) / (N - 1))}"`, dx * e, dy * e);
+    const top0 = lerp(pal.top, "#ffffff", 0.7), bot0 = lerp(pal.bottom, "#ffffff", 0.4);
     L.lines.forEach((l, i) => {
-      defs += `<linearGradient id="fp${i}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${pal.top[0]}"/><stop offset="0.52" stop-color="${pal.top[1]}"/>` +
-              `<stop offset="0.52" stop-color="${pal.bottom[0]}"/><stop offset="1" stop-color="${pal.bottom[1]}"/></linearGradient>`;
+      defs += `<linearGradient id="fp${i}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${top0}"/><stop offset="0.52" stop-color="${pal.top}"/>` +
+              `<stop offset="0.52" stop-color="${bot0}"/><stop offset="1" stop-color="${pal.bottom}"/></linearGradient>`;
       body += P(l.d, `fill="url(#fp${i})"`);
     });
     return { defs, body, box: grow(L.box, 2, 2, dx * N + 4 * k, dy * N + 14 * k) };
@@ -100,7 +116,7 @@
     for (const l of L.lines) {
       const cx = l.x + l.w / 2, w = l.w + 90 * k, top = l.base - l.cap / 2 - h / 2, x = cx - w / 2, sw = 6 * k;
       body += RR(x - sw, top - sw + 9 * k, w + 2 * sw, h + 2 * sw, h / 2 + sw, `fill="${pal.shadow}"`);
-      body += RR(x - sw, top - sw, w + 2 * sw, h + 2 * sw, h / 2 + sw, `fill="#ffffff"`);
+      body += RR(x - sw, top - sw, w + 2 * sw, h + 2 * sw, h / 2 + sw, `fill="${pal.rim}"`);
       body += RR(x, top, w, h, h / 2, `fill="url(#bg)"`);
       body += RR(x + 26 * k, top + 10 * k, w - 52 * k, 22 * k, 11 * k, `fill="#ffffff" opacity="0.28"`);
       body += P(l.d, `fill="${pal.textShadow}"`, 0, 5 * k);
@@ -115,19 +131,19 @@
     const all = L.lines.map((l) => l.d).join("");
     const st = (c, w) => `fill="${c}" stroke="${c}" stroke-width="${r2(w * 2)}" stroke-linejoin="round"`;
     let body = "";
-    body += P(all, `${st(NAVY, lw + halo)} opacity="0.3"`, sx * N, sy * N + halo * 0.8);
-    for (let e = N; e >= 0; e--) body += P(all, st("#ffffff", lw + halo), sx * e, sy * e);
-    for (let e = N; e >= 0; e--) body += P(all, st(NAVY, lw), sx * e, sy * e);
+    body += P(all, `${st(pal.line, lw + halo)} opacity="0.3"`, sx * N, sy * N + halo * 0.8);
+    for (let e = N; e >= 0; e--) body += P(all, st(pal.halo, lw + halo), sx * e, sy * e);
+    for (let e = N; e >= 0; e--) body += P(all, st(pal.line, lw), sx * e, sy * e);
     for (let e = N; e >= 1; e--) body += P(all, `fill="${pal.depth}"`, sx * e, sy * e);
     body += P(all, `fill="${pal.face}"`);
     const pad = lw + halo + 2;
     return { defs: "", body, box: grow(L.box, pad, pad, pad + sx * N, pad + sy * N + halo) };
   }
-  function renderPlain(L, size) {
-    const fill = $("fill").value, oc = $("outline").value, ow = +$("ow").value, sh = $("shadow").checked;
+  function renderPlain(L, size, pal) {
+    const fill = pal.fill, oc = pal.outline, sc = pal.shade, ow = +$("ow").value, sh = $("shadow").checked;
     const all = L.lines.map((l) => l.d).join(""), so = Math.max(2, size * 0.06);
     let body = "";
-    if (sh) body += P(all, ow ? `fill="${NAVY}" stroke="${NAVY}" stroke-width="${ow * 2}" stroke-linejoin="round"` : `fill="${NAVY}"`, 0, so);
+    if (sh) body += P(all, ow ? `fill="${sc}" stroke="${sc}" stroke-width="${ow * 2}" stroke-linejoin="round"` : `fill="${sc}"`, 0, so);
     if (ow) body += P(all, `fill="${oc}" stroke="${oc}" stroke-width="${ow * 2}" stroke-linejoin="round"`);
     body += P(all, `fill="${fill}"`);
     return { defs: "", body, box: grow(L.box, ow + 2, ow + 2, ow + 2, ow + 2 + (sh ? so : 0)) };
@@ -138,8 +154,7 @@
     const text = $("text").value || " ";
     const size = +$("size").value, track = +$("track").value * size / 100, lh = +$("lh").value;
     const L = layout(text, $("font").value, size, track, lh, $("align").value);
-    const pal = STYLES[style].palettes[$("palette").value] || Object.values(STYLES[style].palettes)[0];
-    const r = RENDER[style](L, size, pal);
+    const r = RENDER[style](L, size, readColors());
     const b = r.box.map((v, i) => (i < 2 ? Math.floor(v) : Math.ceil(v)));
     const w = b[2] - b[0], h = b[3] - b[1];
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="${b[0]} ${b[1]} ${w} ${h}">` +
@@ -162,10 +177,42 @@
       $("meta").textContent = `Kích thước: ${current.w} × ${current.h} px · SVG ${(current.svg.length / 1024).toFixed(1)} KB`;
     }, 30);
   }
-  function fillPalettes() {
-    const sel = $("palette");
-    sel.innerHTML = Object.keys(STYLES[style].palettes).map((p) => `<option>${p}</option>`).join("");
+  // ------------------------------------------------------------ colors
+  const CUSTOM = "__custom";
+  function readColors() {
+    const c = {};
+    document.querySelectorAll("#colors input").forEach((i) => { c[i.dataset.k] = i.value; });
+    return c;
   }
+  function applyPreset(name) {
+    const preset = STYLES[style].palettes[name];
+    if (!preset) return;
+    document.querySelectorAll("#colors input").forEach((i) => {
+      i.value = preset[i.dataset.k];
+      i.nextElementSibling.querySelector("small").textContent = i.value;
+    });
+  }
+  function fillPalettes() {
+    const names = Object.keys(STYLES[style].palettes);
+    $("palette").innerHTML = names.map((p) => `<option>${p}</option>`).join("") + `<option value="${CUSTOM}" hidden>Tuỳ chỉnh</option>`;
+    $("colors").innerHTML = STYLES[style].fields.map(([k, label]) =>
+      `<label class="swatch"><input type="color" data-k="${k}"><span>${label}<small></small></span></label>`).join("");
+    applyPreset(names[0]);
+  }
+  $("colors").addEventListener("input", (e) => {
+    if (!e.target.dataset.k) return;
+    e.target.nextElementSibling.querySelector("small").textContent = e.target.value;
+    $("palette").value = CUSTOM;
+    update();
+  });
+  $("palette").addEventListener("change", () => { applyPreset($("palette").value); update(); });
+  $("resetColors").addEventListener("click", () => {
+    const sel = $("palette");
+    if (sel.value === CUSTOM) sel.value = Object.keys(STYLES[style].palettes)[0];
+    applyPreset(sel.value);
+    update();
+  });
+
   function pickStyle(key) {
     style = key;
     document.querySelectorAll("#styles button").forEach((b) => b.classList.toggle("on", b.dataset.k === key));
@@ -193,12 +240,7 @@
   $("font").innerHTML = Object.entries(FONTS).map(([k, f]) => `<option value="${k}">${f.name}</option>`).join("");
   $("examples").innerHTML = EXAMPLES.map((t) => `<button type="button">${t}</button>`).join("");
   $("examples").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) { $("text").value = b.textContent; update(); } });
-  ["text", "font", "palette", "size", "track", "lh", "align", "fill", "outline", "ow", "shadow"].forEach((id) => $(id).addEventListener("input", update));
-  $("bgs").addEventListener("click", (e) => {
-    const b = e.target.closest("button"); if (!b) return;
-    document.querySelectorAll("#bgs button").forEach((x) => x.classList.toggle("on", x === b));
-    $("stage").className = "stage " + b.dataset.bg;
-  });
+  ["text", "font", "size", "track", "lh", "align", "ow", "shadow"].forEach((id) => $(id).addEventListener("input", update));
   $("dlSvg").addEventListener("click", () => {
     current = buildSVG();
     download(new Blob([current.svg], { type: "image/svg+xml" }), slug() + ".svg");
