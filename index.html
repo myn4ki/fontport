@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fontport · Tạo chữ NeoPop cho Canva</title>
+<meta name="description" content="Gõ chữ tiếng Việt, chọn kiểu NeoPop và tải về SVG/PNG để dùng trong Canva mà không cần cài font.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <h1 class="logo">FONTPORT</h1>
+  <p class="tag">Gõ chữ, chọn kiểu, tải SVG/PNG để dùng ngay trong Canva. Không cần cài font.</p>
+</header>
+
+<main class="wrap">
+  <section class="card controls" aria-label="Tuỳ chỉnh">
+    <label class="field">
+      <span>Nội dung</span>
+      <textarea id="text" rows="3" spellcheck="false">THI THỬ</textarea>
+    </label>
+    <div class="chips" id="examples" aria-label="Chữ mẫu"></div>
+
+    <div class="field">
+      <span>Kiểu chữ</span>
+      <div class="styles" id="styles" role="radiogroup"></div>
+    </div>
+
+    <div class="grid2">
+      <label class="field"><span>Font</span><select id="font"></select></label>
+      <label class="field"><span>Bảng màu</span><select id="palette"></select></label>
+    </div>
+
+    <div class="grid2">
+      <label class="field"><span>Cỡ chữ <b id="sizeV"></b></span><input id="size" type="range" min="24" max="400" step="2" value="170"></label>
+      <label class="field"><span>Giãn chữ <b id="trackV"></b></span><input id="track" type="range" min="-20" max="80" step="1" value="0"></label>
+    </div>
+    <div class="grid2">
+      <label class="field"><span>Giãn dòng <b id="lhV"></b></span><input id="lh" type="range" min="0.8" max="2" step="0.05" value="1.25"></label>
+      <label class="field"><span>Căn lề</span>
+        <select id="align"><option value="center">Giữa</option><option value="left">Trái</option><option value="right">Phải</option></select>
+      </label>
+    </div>
+
+    <div id="plainOpts" class="plain">
+      <div class="grid3">
+        <label class="field"><span>Màu chữ</span><input id="fill" type="color" value="#2a1b8f"></label>
+        <label class="field"><span>Màu viền</span><input id="outline" type="color" value="#ffffff"></label>
+        <label class="field"><span>Viền <b id="owV"></b></span><input id="ow" type="range" min="0" max="30" step="1" value="0"></label>
+      </div>
+      <label class="check"><input id="shadow" type="checkbox"> Bóng đổ cứng</label>
+    </div>
+  </section>
+
+  <section class="card preview" aria-label="Xem trước">
+    <div class="bgs" id="bgs" role="radiogroup" aria-label="Nền xem trước">
+      <button data-bg="checker" class="on">Ô caro</button>
+      <button data-bg="sky">Trời NeoPop</button>
+      <button data-bg="white">Trắng</button>
+      <button data-bg="dark">Tối</button>
+    </div>
+    <div class="stage checker" id="stage"><div id="out"></div></div>
+    <p class="meta" id="meta"></p>
+    <div class="actions">
+      <button id="dlSvg" class="btn primary">Tải SVG</button>
+      <div class="pngGroup">
+        <button id="dlPng" class="btn">Tải PNG</button>
+        <select id="scale" aria-label="Độ phân giải PNG"><option value="1">1×</option><option value="2" selected>2×</option><option value="4">4×</option></select>
+      </div>
+    </div>
+  </section>
+
+  <section class="card help">
+    <h2>Dùng với Canva</h2>
+    <ol>
+      <li>Gõ chữ, chọn kiểu và màu.</li>
+      <li><b>Tải SVG</b> nếu cần phóng to không vỡ nét. <b>Tải PNG</b> (2× hoặc 4×) nếu cần chắc chắn hiển thị giống hệt bản xem trước.</li>
+      <li>Trong Canva: <b>Tải lên → Tải tệp lên</b>, rồi kéo ảnh vào thiết kế.</li>
+    </ol>
+    <p>Chữ đã được chuyển thành hình vector, nên Canva không cần có font. Mỗi lần sửa chữ, quay lại đây tạo ảnh mới.</p>
+    <h2>Tải font</h2>
+    <p>Dùng khi tài khoản Canva của bạn được phép tải font lên Brand Kit, hoặc để cài vào máy dùng với Photoshop, Word...</p>
+    <ul class="fonts" id="fontLinks"></ul>
+  </section>
+</main>
+
+<footer class="foot">Fontport · Bộ font NeoPop VN, hỗ trợ đầy đủ tiếng Việt</footer>
+
+<script src="glyphs.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
