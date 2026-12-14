@@ -37,7 +37,6 @@
         "Hồng": { fill: "#ff4fa3", outline: "#ffffff", shade: "#5a2fd6" },
         "Bạc hà": { fill: "#22e1c7", outline: "#1a1040", shade: "#1a1040" } } }
   };
-  const EXAMPLES = ["THI THỬ", "VẬT LÝ ĐẠI CƯƠNG 2", "ĐĂNG KÝ", "CHECK MAIL!", "ĐỀ THI", "KẾT QUẢ", "08:00 · 10/01/2027", "Hạn chót: 31/12/2026"];
 
   let style = "title3d";
 
@@ -132,7 +131,12 @@
   }
   const union = (a, b) => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])];
   const grow = (b, l, t, r, bt) => [b[0] - l, b[1] - t, b[2] + r, b[3] + bt];
+  // Colors may be "none" (transparent). Mixing with "none" keeps the other color.
+  const NONE = "none";
+  const stop = (o, c) => `<stop offset="${o}" stop-color="${c === NONE ? "#000" : c}"${c === NONE ? ` stop-opacity="0"` : ""}/>`;
   function lerp(a, b, t) {
+    if (a === NONE) return b;
+    if (b === NONE) return a;
     const p = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
     const A = p(a), B = p(b);
     return "#" + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, "0")).join("");
@@ -147,17 +151,17 @@
     const all = L.lines.map((l) => l.d).join("");
     body += P(all, `fill="${pal.shade}" opacity="0.28"`, dx * N + 2 * k, dy * N + 12 * k);
     for (let e = N; e >= 1; e--) body += P(all, `fill="${lerp(pal.depthLight, pal.depthDark, (e - 1) / (N - 1))}"`, dx * e, dy * e);
-    const top0 = lerp(pal.top, "#ffffff", 0.7), bot0 = lerp(pal.bottom, "#ffffff", 0.4);
+    const light = (c, t) => (c === NONE ? NONE : lerp(c, "#ffffff", t));
     L.lines.forEach((l, i) => {
-      defs += `<linearGradient id="fp${i}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${top0}"/><stop offset="0.52" stop-color="${pal.top}"/>` +
-              `<stop offset="0.52" stop-color="${bot0}"/><stop offset="1" stop-color="${pal.bottom}"/></linearGradient>`;
+      defs += `<linearGradient id="fp${i}" x1="0" y1="0" x2="0" y2="1">${stop(0, light(pal.top, 0.7))}${stop(0.52, pal.top)}` +
+              `${stop(0.52, light(pal.bottom, 0.4))}${stop(1, pal.bottom)}</linearGradient>`;
       body += P(l.d, `fill="url(#fp${i})"`);
     });
     return { defs, body, box: grow(L.box, 2, 2, dx * N + 4 * k, dy * N + 14 * k) };
   }
   function renderBadge(L, size, pal) {
     const k = size / 72, h = size * 1.556;
-    let defs = `<linearGradient id="bg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="${pal.from}"/><stop offset="1" stop-color="${pal.to}"/></linearGradient>`;
+    let defs = `<linearGradient id="bg" x1="0" y1="0" x2="1" y2="0">${stop(0, pal.from)}${stop(1, pal.to)}</linearGradient>`;
     let body = "", box = null;
     for (const l of L.lines) {
       const cx = l.x + l.w / 2, w = l.w + 90 * k, top = l.base - l.cap / 2 - h / 2, x = cx - w / 2, sw = 6 * k;
@@ -281,29 +285,47 @@
   });
   // ------------------------------------------------------------ colors
   const CUSTOM = "__custom";
+  // Each swatch: a color input plus a "no color" toggle. A transparent swatch reads as "none".
   function readColors() {
     const c = {};
-    document.querySelectorAll("#colors input").forEach((i) => { c[i.dataset.k] = i.value; });
+    document.querySelectorAll("#colors .swatch").forEach((s) => {
+      const i = s.querySelector("input");
+      c[i.dataset.k] = s.classList.contains("none") ? NONE : i.value;
+    });
     return c;
+  }
+  function setSwatch(s, color) {
+    const none = color === NONE, btn = s.querySelector(".clear");
+    if (!none) s.querySelector("input").value = color;
+    s.classList.toggle("none", none);
+    btn.setAttribute("aria-pressed", none);
+    s.querySelector("small").textContent = none ? "Trong suốt" : s.querySelector("input").value;
   }
   function applyPreset(name) {
     const preset = STYLES[style].palettes[name];
     if (!preset) return;
-    document.querySelectorAll("#colors input").forEach((i) => {
-      i.value = preset[i.dataset.k];
-      i.nextElementSibling.querySelector("small").textContent = i.value;
-    });
+    document.querySelectorAll("#colors .swatch").forEach((s) => setSwatch(s, preset[s.querySelector("input").dataset.k]));
   }
   function fillPalettes() {
     const names = Object.keys(STYLES[style].palettes);
     $("palette").innerHTML = names.map((p) => `<option>${p}</option>`).join("") + `<option value="${CUSTOM}" hidden>Tuỳ chỉnh</option>`;
     $("colors").innerHTML = STYLES[style].fields.map(([k, label]) =>
-      `<label class="swatch"><input type="color" data-k="${k}"><span>${label}<small></small></span></label>`).join("");
+      `<div class="swatch"><label class="pick"><input type="color" data-k="${k}" aria-label="${label}"></label>` +
+      `<span>${label}<small></small></span>` +
+      `<button type="button" class="clear" aria-pressed="false" title="Không màu (trong suốt)" aria-label="${label}: không màu">⊘</button></div>`).join("");
     applyPreset(names[0]);
   }
   $("colors").addEventListener("input", (e) => {
     if (!e.target.dataset.k) return;
-    e.target.nextElementSibling.querySelector("small").textContent = e.target.value;
+    setSwatch(e.target.closest(".swatch"), e.target.value); // picking a color turns transparency off
+    $("palette").value = CUSTOM;
+    update();
+  });
+  $("colors").addEventListener("click", (e) => {
+    const b = e.target.closest(".clear");
+    if (!b) return;
+    const s = b.closest(".swatch");
+    setSwatch(s, s.classList.contains("none") ? s.querySelector("input").value : NONE);
     $("palette").value = CUSTOM;
     update();
   });
@@ -340,8 +362,6 @@
     `<button type="button" role="radio" data-k="${k}"><strong>${s.label}</strong><small>${s.hint}</small></button>`).join("");
   $("styles").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) pickStyle(b.dataset.k); });
   fillFonts();
-  $("examples").innerHTML = EXAMPLES.map((t) => `<button type="button">${t}</button>`).join("");
-  $("examples").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) { $("text").value = b.textContent; update(); } });
   ["text", "font", "size", "track", "lh", "align", "ow", "shadow"].forEach((id) => $(id).addEventListener("input", update));
   $("dlSvg").addEventListener("click", () => {
     current = buildSVG();
