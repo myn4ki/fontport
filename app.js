@@ -8,26 +8,47 @@
   const CUSTOM = "__custom";  // palette name once the user picks a color by hand
   const MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
 
+  // Defaults of the style options, chosen so that they draw exactly the original fixed look.
+  // Sizes are % of the font size; directions are degrees on screen (0 = right, 90 = down).
+  const deg = (a) => a * 180 / Math.PI, rad = (a) => a * Math.PI / 180;
+  const T3D = { // block: 9 copies 0.9, 2.1 px apart at 170 px; shade: 2, 12 px past the block
+    depth: 9 * Math.hypot(0.9, 2.1) / 1.7, dir: deg(Math.atan2(2.1, 0.9)), N: 9,
+    shade: Math.hypot(2, 12) / 1.7, turn: deg(Math.atan2(12, 2) - Math.atan2(2.1, 0.9)) };
+  const CANDY = { // line 7 px, halo 12 px, block 6 copies 2.1, 2.4 px apart at 210 px
+    lw: 7 / 2.1, halo: 12 / 2.1, depth: 6 * Math.hypot(2.1, 2.4) / 2.1, dir: deg(Math.atan2(2.4, 2.1)), N: 6 };
+
   // STYLES[k]
   //   label, hint      the style button
   //   font, size       defaults applied when the style is picked
-  //   fields           [key, label] color pickers; the renderer gets pal[key] ("#rrggbb" or "none")
+  //   fields           [key, label] color pickers; the renderer gets pal[key], a color value (see "colors")
   //   palettes         named presets that fill every field
   //   opts             style options, drawn automatically in "Tuỳ chỉnh kiểu" and passed to the
   //                    renderer as opts[key]. One entry:
   //                      {key, label, type: "range", min, max, step, value, unit}
   //                      {key, label, type: "check", value: true|false}
   //                      {key, label, type: "select", value, options: [[value, label], ...]}
+  //                    optional on any entry:
+  //                      sec: "Name"        starts a collapsible section with this title
+  //                      when: "optKey"     shown only while that (check) option is on
+  //                      note: (state) => "text" | ""   a short note after the control
   //                    EXTEND: add an entry here, then read opts.<key> in the style's render function.
+  const PCT = " %"; // sizes in % of the font size
   const STYLES = {
     title3d: { label: "Tiêu đề 3D", hint: "Khối nổi bạc hà, tím", font: "display-black", size: 170,
-      fields: [["top", "Nửa trên"], ["bottom", "Nửa dưới"], ["depthLight", "Khối (sáng)"], ["depthDark", "Khối (tối)"], ["shade", "Bóng đổ"]],
+      fields: [["top", "Nửa trên"], ["bottom", "Nửa dưới"], ["depthLight", "Khối (sáng)"], ["depthDark", "Khối (tối)"], ["shade", "Bóng đổ"], ["outline", "Viền ngoài"]],
       palettes: {
-        "Bạc hà": { top: "#f3fffb", bottom: "#7ff0d2", depthLight: "#a47bff", depthDark: "#4b22c8", shade: "#1a0b5c" },
-        "Vàng chanh": { top: "#fffbe0", bottom: "#ffd84d", depthLight: "#ffb35c", depthDark: "#d9531a", shade: "#5a1a0b" },
-        "Hồng kẹo": { top: "#fff0f8", bottom: "#ff8fc6", depthLight: "#b78bff", depthDark: "#5a2fd6", shade: "#1a0b5c" },
-        "Trắng xanh": { top: "#f4fbff", bottom: "#9fe3ff", depthLight: "#5ba8ff", depthDark: "#1f3fb8", shade: "#0b1a5c" } },
-      opts: [] },
+        "Bạc hà": { top: "#f3fffb", bottom: "#7ff0d2", depthLight: "#a47bff", depthDark: "#4b22c8", shade: "#1a0b5c", outline: "#1a0b5c" },
+        "Vàng chanh": { top: "#fffbe0", bottom: "#ffd84d", depthLight: "#ffb35c", depthDark: "#d9531a", shade: "#5a1a0b", outline: "#5a1a0b" },
+        "Hồng kẹo": { top: "#fff0f8", bottom: "#ff8fc6", depthLight: "#b78bff", depthDark: "#5a2fd6", shade: "#1a0b5c", outline: "#1a0b5c" },
+        "Trắng xanh": { top: "#f4fbff", bottom: "#9fe3ff", depthLight: "#5ba8ff", depthDark: "#1f3fb8", shade: "#0b1a5c", outline: "#0b1a5c" } },
+      opts: [
+        { sec: "Khối 3D", key: "depth", label: "Độ sâu khối", type: "range", min: 0, max: 40, step: 0.5, value: T3D.depth, unit: PCT },
+        { key: "dir", label: "Hướng khối", type: "range", min: 0, max: 359, step: 1, value: T3D.dir, unit: "°" },
+        { sec: "Mặt chữ", key: "split", label: "Chia hai nửa màu", type: "range", min: 0, max: 100, step: 1, value: 52, unit: " %" },
+        { key: "ow", label: "Độ dày viền ngoài", type: "range", min: 0, max: 10, step: 0.25, value: 0, unit: PCT },
+        { sec: "Bóng đổ", key: "shadeOp", label: "Độ mờ bóng", type: "range", min: 0, max: 100, step: 1, value: 28, unit: " %" },
+        { key: "shadeDist", label: "Khoảng cách bóng", type: "range", min: 0, max: 30, step: 0.5, value: T3D.shade, unit: PCT }
+      ] },
     badge: { label: "Huy hiệu", hint: "Chữ trắng trên viên thuốc", font: "display", size: 72,
       fields: [["from", "Nền (trái)"], ["to", "Nền (phải)"], ["text", "Chữ"], ["textShadow", "Bóng chữ"], ["rim", "Viền"], ["shadow", "Bóng đế"]],
       palettes: {
@@ -35,7 +56,16 @@
         "Tím xanh": { from: "#7a4dff", to: "#27c8ff", text: "#ffffff", textShadow: "#3a1fa8", rim: "#ffffff", shadow: "#2a1b8f" },
         "Bạc hà": { from: "#22e1c7", to: "#9bff5a", text: "#1a1040", textShadow: "#ffffff", rim: "#ffffff", shadow: "#12a6b0" },
         "Vàng": { from: "#fff06a", to: "#ffb23d", text: "#3a1fa8", textShadow: "#ffffff", rim: "#ffffff", shadow: "#d9531a" } },
-      opts: [] },
+      opts: [ // pill: 155.6 % tall, 45 px past the text at 72 px, rim 6 px, base shadow 9 px
+        { sec: "Viên thuốc", key: "pad", label: "Đệm hai bên", type: "range", min: 0, max: 150, step: 1, value: 4500 / 72, unit: PCT },
+        { key: "height", label: "Chiều cao", type: "range", min: 80, max: 250, step: 1, value: 155.6, unit: PCT },
+        { key: "round", label: "Bo góc", type: "range", min: 0, max: 100, step: 1, value: 100, unit: " %" },
+        { key: "rim", label: "Độ dày viền", type: "range", min: 0, max: 30, step: 0.5, value: 600 / 72, unit: PCT },
+        { key: "drop", label: "Độ lệch bóng đế", type: "range", min: 0, max: 40, step: 0.5, value: 900 / 72, unit: PCT },
+        { key: "gloss", label: "Vệt sáng", type: "check", value: true },
+        { key: "merge", label: "Gộp các dòng thành một viên", type: "check", value: false,
+          note: (s) => (geoOf(s).curve ? "Chữ cong: mỗi dòng vẫn một viên." : "") }
+      ] },
     candy: { label: "Candy viền", hint: "Viền tím than, khối pastel", font: "candy", size: 170,
       fields: [["face", "Mặt chữ"], ["depth", "Khối"], ["line", "Nét viền"], ["halo", "Viền sticker"]],
       palettes: {
@@ -44,17 +74,26 @@
         "Bạc hà": { face: "#ffffff", depth: "#8ff3d6", line: NAVY, halo: "#ffffff" },
         "Vàng": { face: "#ffffff", depth: "#ffd46b", line: NAVY, halo: "#ffffff" },
         "Mặt vàng": { face: "#ffe98a", depth: "#ff9db0", line: NAVY, halo: "#ffffff" } },
-      opts: [] },
+      opts: [
+        { sec: "Viền", key: "lw", label: "Nét viền", type: "range", min: 0, max: 10, step: 0.1, value: CANDY.lw, unit: PCT },
+        { key: "halo", label: "Viền sticker", type: "range", min: 0, max: 15, step: 0.1, value: CANDY.halo, unit: PCT },
+        { sec: "Khối và bóng", key: "depth", label: "Độ sâu khối", type: "range", min: 0, max: 30, step: 0.5, value: CANDY.depth, unit: PCT },
+        { key: "dir", label: "Hướng khối", type: "range", min: 0, max: 359, step: 1, value: CANDY.dir, unit: "°" },
+        { key: "shadeOp", label: "Độ mờ bóng", type: "range", min: 0, max: 100, step: 1, value: 30, unit: " %" }
+      ] },
     plain: { label: "Chữ trơn", hint: "Một màu, viền tuỳ chọn", font: "text", size: 64,
-      fields: [["fill", "Chữ"], ["outline", "Viền"], ["shade", "Bóng đổ"]],
-      palettes: {
-        "Tím đậm": { fill: "#2a1b8f", outline: "#ffffff", shade: NAVY },
-        "Trắng": { fill: "#ffffff", outline: "#2a1b8f", shade: "#1a0b5c" },
-        "Hồng": { fill: "#ff4fa3", outline: "#ffffff", shade: "#5a2fd6" },
-        "Bạc hà": { fill: "#22e1c7", outline: "#1a1040", shade: "#1a1040" } },
+      fields: [["fill", "Chữ"], ["fill2", "Chữ (dưới)"], ["outline", "Viền"], ["shade", "Bóng đổ"]],
+      palettes: { // "Chữ (dưới)" = "Chữ": one color until the user picks another one for the gradient
+        "Tím đậm": { fill: "#2a1b8f", fill2: "#2a1b8f", outline: "#ffffff", shade: NAVY },
+        "Trắng": { fill: "#ffffff", fill2: "#ffffff", outline: "#2a1b8f", shade: "#1a0b5c" },
+        "Hồng": { fill: "#ff4fa3", fill2: "#ff4fa3", outline: "#ffffff", shade: "#5a2fd6" },
+        "Bạc hà": { fill: "#22e1c7", fill2: "#22e1c7", outline: "#1a1040", shade: "#1a1040" } },
       opts: [
         { key: "ow", label: "Độ dày viền", type: "range", min: 0, max: 30, step: 1, value: 0, unit: " px" },
-        { key: "shadow", label: "Bóng đổ cứng", type: "check", value: false }
+        { key: "shadow", label: "Bóng đổ cứng", type: "check", value: false },
+        { key: "sAng", label: "Hướng bóng", type: "range", min: 0, max: 359, step: 1, value: 90, unit: "°", when: "shadow" },
+        { key: "sDist", label: "Khoảng cách bóng", type: "range", min: 0, max: 30, step: 0.5, value: 6, unit: PCT, when: "shadow" },
+        { key: "sOp", label: "Độ mờ bóng", type: "range", min: 0, max: 100, step: 1, value: 100, unit: " %", when: "shadow" }
       ] }
   };
 
@@ -347,31 +386,55 @@
     }
     return { lines: lines.filter((l) => l.d), glyphs: lines.flatMap((l) => l.glyphs), box: all || [0, 0, 1, 1], size, cap, geo, G };
   }
-  // band(l, p0, p1, h, half) -> {d, box}: a pill around line l, centered h px above its baseline, half px
-  // thick each side, whose straight (or curved) part runs from p0 to p1 along the line and whose round ends
-  // add half px on each side. Follows the line's curve and the block rotation.
-  function band(l, p0, p1, h, half) {
+  // band(l, p0, p1, h, half, rad = half) -> {d, box}: a pill around line l, centered h px above its baseline,
+  // half px thick each side, whose straight (or curved) part runs from p0 to p1 along the line and whose ends
+  // add half px on each side. rad is the corner radius of the ends: half = round ends (a stadium), 0 = square.
+  // The sides follow the line's curve and the block rotation; each end is drawn square to the line at p0/p1.
+  //   l: a layout line, or anything with r (0 = straight), at(p, h) and angle(p)
+  function band(l, p0, p1, h, half, rad = half) {
     if (p1 < p0) p0 = p1 = (p0 + p1) / 2;
     const pt = (q) => r2(q[0]) + " " + r2(q[1]);
     const turn = (a, m, b) => ((m[0] - a[0]) * (b[1] - m[1]) - (m[1] - a[1]) * (b[0] - m[0]) > 0 ? 1 : 0); // 1 = clockwise
     const samples = [];
+    // the points of a circle (center c, radius R) furthest left/up/right/down that lie on its arc from angle t0
+    // turning by s (radians, + clockwise on screen): with the samples they make the box exact on large arcs
+    const extremes = (c, R, t0, s) => {
+      const lo = Math.min(t0, t0 + s), hi = Math.max(t0, t0 + s), Q = Math.PI / 2;
+      for (let q = Math.ceil(lo / Q); q * Q <= hi; q++) samples.push([c[0] + R * Math.cos(q * Q), c[1] + R * Math.sin(q * Q)]);
+    };
     // edge at height hh from pa to pb (current point is at(pa, hh))
     const edge = (pa, pb, hh) => {
       const a = l.at(pa, hh), m = l.at((pa + pb) / 2, hh), b = l.at(pb, hh);
       for (let i = 0; i <= 16; i++) samples.push(l.at(pa + (pb - pa) * i / 16, hh));
       const q = l.r ? Math.abs(l.r + hh) : 0;
       if (!l.r || q < 0.01 || (l.r + hh) * l.r < 0) return "L" + pt(b);
+      const C = l.at(pa, -l.r); // the arc's center
+      extremes(C, q, Math.atan2(a[1] - C[1], a[0] - C[0]), l.angle(pb) - l.angle(pa));
       const sw = turn(a, m, b);
       return `A${r2(q)} ${r2(q)} 0 0 ${sw} ${pt(m)}A${r2(q)} ${r2(q)} 0 0 ${sw} ${pt(b)}`;
     };
-    // round end at p, from height h+dir·half to h−dir·half, bulging along the line direction (dir 1 = forward)
+    // end at p, from height h+dir·half to h−dir·half, bulging along the line direction (dir 1 = forward)
     const cap = (p, dir) => {
       const c = l.at(p, h), a = l.angle(p), from = l.at(p, h + dir * half), to = l.at(p, h - dir * half);
+      if (rad < half - 1e-6) {
+        // Rounded rectangle end in the frame of the line at p: f forward, s to the side we start on.
+        const rr = Math.max(0, rad), f = [dir * Math.cos(a), dir * Math.sin(a)], s = [dir * Math.sin(a), -dir * Math.cos(a)];
+        const loc = (u, v) => [c[0] + u * f[0] + v * s[0], c[1] + u * f[1] + v * s[1]];
+        for (const [cu, cv, a0] of [[half - rr, half - rr, 90], [half - rr, rr - half, 0]])
+        {
+          const t0 = a0 * Math.PI / 180, C = loc(cu, cv), S = loc(cu + rr * Math.cos(t0), cv + rr * Math.sin(t0));
+          for (let i = 0; i <= 6; i++) { const t = (a0 - 90 * i / 6) * Math.PI / 180; samples.push(loc(cu + rr * Math.cos(t), cv + rr * Math.sin(t))); }
+          extremes(C, rr, Math.atan2(S[1] - C[1], S[0] - C[0]), Math.PI / 2); // (f, s) is mirrored: local − is screen +
+        }
+        const R = r2(rr), arc = (q) => (rr > 0.01 ? `A${R} ${R} 0 0 1 ${pt(q)}` : "L" + pt(q)); // clockwise: (f, s) keeps the screen's turn
+        return "L" + pt(loc(half - rr, half)) + arc(loc(half, half - rr)) + "L" + pt(loc(half, rr - half)) + arc(loc(half - rr, -half)) + "L" + pt(to);
+      }
       const tip = [c[0] + dir * half * Math.cos(a), c[1] + dir * half * Math.sin(a)];
       for (let i = 0; i <= 12; i++) {
         const t = a - Math.PI / 2 + (dir < 0 ? Math.PI : 0) + Math.PI * i / 12;
         samples.push([c[0] + half * Math.cos(t), c[1] + half * Math.sin(t)]);
       }
+      extremes(c, half, a - Math.PI / 2 + (dir < 0 ? Math.PI : 0), Math.PI);
       if (half < 0.01) return "L" + pt(to);
       const sw = turn(from, tip, to), R = r2(half);
       return `A${R} ${R} 0 0 ${sw} ${pt(tip)}A${R} ${R} 0 0 ${sw} ${pt(to)}`;
@@ -383,36 +446,57 @@
   }
   const union = (a, b) => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])];
   const grow = (b, l, t, r, bt) => [b[0] - l, b[1] - t, b[2] + r, b[3] + bt];
-  // Colors may be "none" (transparent). Mixing with "none" keeps the other color.
-  const stop = (o, c) => `<stop offset="${o}" stop-color="${c === NONE ? "#000" : c}"${c === NONE ? ` stop-opacity="0"` : ""}/>`;
+  const shift = (b, x, y) => [b[0] + x, b[1] + y, b[2] + x, b[3] + y];
+
+  // ------------------------------------------------------------ colors
+  // A color value is "#rrggbb" (solid), "#rrggbbaa" (aa = opacity 00–ff, only written below 100 %) or "none"
+  // (⊘, transparent). Opacity is kept in whole percents, aa = round(pct × 2.55), which reads back exactly.
+  // Values saved before opacity existed ("#rrggbb", "none") mean what they meant.
+  const hex2 = (n) => Math.round(n).toString(16).padStart(2, "0");
+  const pctOf = (c) => (c === NONE ? 0 : c.length === 9 ? Math.round(parseInt(c.slice(7), 16) / 2.55) : 100);
+  const alphaOf = (c) => pctOf(c) / 100;
+  const rgbOf = (c) => (c === NONE ? NONE : c.slice(0, 7));
+  const withPct = (rgb, pct) => (pct >= 100 ? rgb : rgb + hex2(Math.max(0, pct) * 2.55));
+  // "#abc", "abc", "#aabbcc", "aabbcc" -> "#aabbcc"; anything else -> null
+  function parseHex(s) {
+    s = String(s).trim().replace(/^#/, "");
+    if (/^[0-9a-f]{3}$/i.test(s)) s = s.replace(/./g, "$&$&");
+    return /^[0-9a-f]{6}$/i.test(s) ? "#" + s.toLowerCase() : null;
+  }
+  const r3 = (v) => Math.round(v * 1000) / 1000;
+  const op = (a) => (a < 1 ? ` opacity="${r3(Math.max(0, a))}"` : "");
+  // Paint of one shape in color c, times an extra opacity. A shape drawn as several stacked copies is painted
+  // in plain rgb inside group(), so its opacity applies once to the whole stack and overlaps don't darken.
+  const solid = (c, extra = 1) => (c === NONE ? `fill="none"` : `fill="${rgbOf(c)}"${op(alphaOf(c) * extra)}`);
+  const stroked = (c, w, extra = 1) => (c === NONE ? `fill="none"`
+    : `fill="${rgbOf(c)}" stroke="${rgbOf(c)}" stroke-width="${r2(w * 2)}" stroke-linejoin="round"${op(alphaOf(c) * extra)}`);
+  const group = (inner, a) => (inner && a < 1 ? `<g opacity="${r3(a)}">${inner}</g>` : inner);
+  // Gradient stop; opacity goes into stop-opacity.
+  const stop = (o, c) => {
+    const a = alphaOf(c);
+    return `<stop offset="${o}" stop-color="${c === NONE ? "#000" : rgbOf(c)}"${a < 1 ? ` stop-opacity="${r3(a)}"` : ""}/>`;
+  };
+  // Mix of two colors, opacity included. Mixing with "none" keeps the other color.
   function lerp(a, b, t) {
     if (a === NONE) return b;
     if (b === NONE) return a;
     const p = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
-    const A = p(a), B = p(b);
-    return "#" + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, "0")).join("");
+    const A = p(a), B = p(b), pa = pctOf(a), pb = pctOf(b);
+    return withPct("#" + A.map((v, i) => hex2(v + (B[i] - v) * t)).join(""), Math.round(pa + (pb - pa) * t));
   }
+  const thin = (...cs) => cs.some((c) => alphaOf(c) < 1); // some color is not fully solid (⊘ or below 100 %)
   const P = (d, attrs, dx, dy) => `<path d="${d}"${dx || dy ? ` transform="translate(${r2(dx || 0)} ${r2(dy || 0)})"` : ""} ${attrs}/>`;
+  // The same shape in black (stroke w each side) for knockout masks.
+  const cutP = (d, dx, dy, w) => P(d, w ? `fill="#000" stroke="#000" stroke-width="${r2(w * 2)}" stroke-linejoin="round"` : `fill="#000"`, dx, dy);
   // Linear gradient from point a (offset 0) to point b (offset 1), in the SVG's own coordinates.
   const linGrad = (id, a, b, stops) => `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${r2(a[0])}" y1="${r2(a[1])}" ` +
     `x2="${r2(b[0])}" y2="${r2(b[1])}">${stops}</linearGradient>`;
-
-  // ------------------------------------------------------------ styles
-  // render(L, size, pal, opts) -> {defs, body, box}
-  //   L     layout() result, size: font size in px, pal: {field: color}, opts: {optKey: value} (defaults filled in)
-  function renderTitle3d(L, size, pal) {
-    const k = size / 170, N = 9, dx = 0.9 * k, dy = 2.1 * k;
-    let defs = "", body = "";
-    const all = L.lines.map((l) => l.d).join("");
-    body += P(all, `fill="${pal.shade}" opacity="0.28"`, dx * N + 2 * k, dy * N + 12 * k);
-    for (let e = N; e >= 1; e--) body += P(all, `fill="${lerp(pal.depthLight, pal.depthDark, (e - 1) / (N - 1))}"`, dx * e, dy * e);
-    // Two-tone face: split at SPLIT of the way down from the cap height to the baseline, measured along each
-    // glyph's own "up", so on a curve the split follows the arc. Straight lines share one gradient.
-    const SPLIT = 0.52, light = (c, t) => (c === NONE ? NONE : lerp(c, "#ffffff", t));
-    const stops = `${stop(0, light(pal.top, 0.7))}${stop(SPLIT, pal.top)}${stop(SPLIT, light(pal.bottom, 0.4))}${stop(1, pal.bottom)}`;
-    let n = 0;
+  // Fill running along each glyph's own "up", from the cap line (offset 0) to the baseline (offset 1): straight
+  // lines share one gradient, curved lines get one per glyph (at the middle of its advance) so it follows the arc.
+  function upFill(L, prefix, stops) {
+    let defs = "", body = "", n = 0;
     const face = (d, l, p) => {
-      const id = "fp" + n++;
+      const id = prefix + n++;
       defs += linGrad(id, l.at(p, l.cap), l.at(p, 0), stops);
       body += P(d, `fill="url(#${id})"`);
     };
@@ -420,50 +504,163 @@
       if (!l.r) face(l.d, l, 0);
       else for (const g of l.glyphs) if (g.d) face(g.d, l, g.pen + g.adv / 2);
     }
-    return { defs, body, box: grow(L.box, 2, 2, dx * N + 4 * k, dy * N + 14 * k) };
+    return { defs, body };
   }
-  function renderBadge(L, size, pal) {
+
+  // ------------------------------------------------------------ layers and knockout
+  // A renderer returns its art as layers, bottom first: {body, cut, see}
+  //   body  the layer's SVG;  see: it uses a color that is not fully solid;  cut: (when see) its shapes in black
+  // compose() stacks them. With "Đục lỗ" (knock) on, a see-through layer erases everything below it inside
+  // its shapes (a <mask> on the group of lower layers), so its transparent parts show the background.
+  const layer = (body, see, cut) => ({ body, see, cut: see ? cut() : "" });
+  function compose(layers, knock, box) {
+    let defs = "", body = "", n = 0;
+    const [x, y] = box, w = box[2] - x, h = box[3] - y, area = `x="${x}" y="${y}" width="${w}" height="${h}"`;
+    for (const ly of layers) {
+      if (knock && ly.see && ly.cut && body) {
+        const id = "ko" + n++;
+        defs += `<mask id="${id}" maskUnits="userSpaceOnUse" ${area}><rect ${area} fill="#fff"/>${ly.cut}</mask>`;
+        body = `<g mask="url(#${id})">${body}</g>`;
+      }
+      body += ly.body;
+    }
+    return { defs, body };
+  }
+  // Copies of path d moved by e·(dx, dy) for e = from down to to, in color c, stroked w each side (0 = fill only).
+  function stack(d, c, from, to, dx, dy, w) {
+    let body = "";
+    if (c !== NONE) for (let e = from; e >= to; e--) body += P(d, w ? stroked(rgbOf(c), w) : `fill="${rgbOf(c)}"`, dx * e, dy * e);
+    return layer(group(body, alphaOf(c)), thin(c), () => {
+      let cut = "";
+      for (let e = from; e >= to; e--) cut += cutP(d, dx * e, dy * e, w);
+      return cut;
+    });
+  }
+  // Block of N copies along a direction: count and step, keeping the default spacing per % of depth.
+  function blockSteps(size, depth, dirDeg, def) {
+    const len = size * depth / 100, a = rad(dirDeg);
+    const N = len > 0.05 ? Math.min(60, Math.max(1, Math.round(def.N * depth / def.depth))) : 0;
+    return { N, a, dx: N ? len / N * Math.cos(a) : 0, dy: N ? len / N * Math.sin(a) : 0 };
+  }
+
+  // ------------------------------------------------------------ styles
+  // render(L, size, pal, opts) -> {defs, layers, box}
+  //   L     layout() result, size: font size in px, pal: {field: color value}, opts: {optKey: value} (defaults filled in)
+  //   Sizes in opts are % of the font size, directions degrees on screen.
+  function renderTitle3d(L, size, pal, o) {
+    const k = size / 170, { N, a, dx, dy } = blockSteps(size, o.depth, o.dir, T3D);
+    const sl = size * o.shadeDist / 100, sa = a + rad(T3D.turn), sop = o.shadeOp / 100;
+    const shx = dx * N + sl * Math.cos(sa), shy = dy * N + sl * Math.sin(sa); // the shade lies past the block
+    const ow = size * o.ow / 100, m = 2 * k + ow, all = L.lines.map((l) => l.d).join(""), layers = [];
+    const box = [grow(L.box, 2 + ow, 2 + ow, m, m), grow(shift(L.box, dx * N, dy * N), m, m, m, m),
+      grow(shift(L.box, shx, shy), m, m, m, m)].reduce(union);
+    let defs = "";
+    layers.push(layer(pal.shade === NONE || !sop ? "" : P(all, ow ? stroked(pal.shade, ow, sop) : solid(pal.shade, sop), shx, shy),
+      thin(pal.shade), () => cutP(all, shx, shy, ow)));
+    // "Viền ngoài": a stroke around the face and every block copy, under the block.
+    if (ow > 0) layers.push(stack(all, pal.outline, N, 0, dx, dy, ow));
+    // Block: copies from light (next to the face) to dark. When the two ends have different opacities, each
+    // copy's opacity comes from a gray mask in which nearer copies paint over farther ones, like the colors do.
+    const cols = [];
+    for (let e = N; e >= 1; e--) cols.push([e, lerp(pal.depthLight, pal.depthDark, N > 1 ? (e - 1) / (N - 1) : 0)]);
+    if (cols.length) {
+      const as = cols.map(([, c]) => alphaOf(c));
+      let inner = "";
+      for (const [e, c] of cols) if (c !== NONE) inner += P(all, `fill="${rgbOf(c)}"`, dx * e, dy * e);
+      let body = group(inner, as[0]);
+      if (inner && as.some((v) => v !== as[0])) {
+        const [x, y, x1, y1] = box.map(r2);
+        defs += `<mask id="dm" maskUnits="userSpaceOnUse" x="${x}" y="${y}" width="${r2(x1 - x)}" height="${r2(y1 - y)}" ` +
+          `style="mask-type:luminance" color-interpolation="sRGB">` +
+          cols.map(([e], i) => P(all, `fill="#${hex2(as[i] * 255).repeat(3)}"`, dx * e, dy * e)).join("") + `</mask>`;
+        body = `<g mask="url(#dm)">${inner}</g>`;
+      }
+      layers.push(layer(body, as.some((v) => v < 1), () => cols.map(([e]) => cutP(all, dx * e, dy * e)).join("")));
+    }
+    // Two-tone face: split at o.split % of the way down from the cap height to the baseline, along each
+    // glyph's own "up", so on a curve the split follows the arc.
+    const sp = o.split / 100, light = (c, t) => (c === NONE ? NONE : withPct(lerp(rgbOf(c), "#ffffff", t), pctOf(c)));
+    const face = upFill(L, "fp", `${stop(0, light(pal.top, 0.7))}${stop(sp, pal.top)}${stop(sp, light(pal.bottom, 0.4))}${stop(1, pal.bottom)}`);
+    defs += face.defs;
+    layers.push(layer(face.body, thin(pal.top, pal.bottom), () => cutP(all)));
+    return { defs, layers, box };
+  }
+  function renderBadge(L, size, pal, o) {
     // The pill is a band around each line's center line (cap height / 2), so it bends with the curve and
     // turns with the rotation. Shadows stay straight down the screen.
-    const k = size / 72, half = size * 1.556 / 2, ext = 45 * k, sw = 6 * k, drop = 9 * k;
-    let defs = "", body = "", box = null;
-    L.lines.forEach((l, i) => {
-      const hc = l.cap / 2, p0 = -ext + half, p1 = l.w + ext - half;
-      const rim = band(l, p0, p1, hc, half + sw), pill = band(l, p0, p1, hc, half);
-      const gloss = band(l, -ext + 37 * k, l.w + ext - 37 * k, hc + half - 21 * k, 11 * k);
+    const k = size / 72, ext = size * o.pad / 100, sw = size * o.rim / 100, drop = size * o.drop / 100, f = o.round / 100;
+    const H = size * o.height / 200, lines = L.lines, layers = [];
+    let defs = "", box = null;
+    let units = lines.map((l) => ({ l, hc: l.cap / 2, half: H, d: l.d }));
+    // "Gộp các dòng": straight lines share one pill from the first line's cap line to the last baseline.
+    // On a curve the lines' arcs are not parallel, so each keeps its own.
+    if (o.merge && lines.length > 1 && lines.every((l) => !l.r)) {
+      const l0 = lines[0], D = lines[lines.length - 1].base - l0.base;
+      const x0 = Math.min(...lines.map((l) => l.x)), x1 = Math.max(...lines.map((l) => l.x + l.w));
+      const v = { r: 0, w: x1 - x0, at: (p, h) => l0.at(p + x0 - l0.x, h), angle: () => l0.angle(0) };
+      units = [{ l: v, hc: (l0.cap - D) / 2, half: H + D / 2, d: lines.map((l) => l.d).join("") }];
+    }
+    units.forEach(({ l, hc, half, d }, i) => {
+      const p0 = -ext + half, p1 = l.w + ext - half;
+      const rim = band(l, p0, p1, hc, half + sw, f * (half + sw)), pill = band(l, p0, p1, hc, half, f * half);
       defs += linGrad("bg" + i, l.at(Math.min(p0, p1) - half, hc), l.at(Math.max(p0, p1) + half, hc), stop(0, pal.from) + stop(1, pal.to));
-      body += P(rim.d, `fill="${pal.shadow}"`, 0, drop);
-      body += P(rim.d, `fill="${pal.rim}"`);
-      body += P(pill.d, `fill="url(#bg${i})"`);
-      body += P(gloss.d, `fill="#ffffff" opacity="0.28"`);
-      body += P(l.d, `fill="${pal.textShadow}"`, 0, 5 * k);
-      body += P(l.d, `fill="${pal.text}"`);
-      const b = union(rim.box, grow(rim.box, 0, -drop, 0, drop));
+      const add = (c, shape, dy, body) => layers.push(layer(c === NONE ? "" : body, thin(c), () => cutP(shape, 0, dy)));
+      add(pal.shadow, rim.d, drop, P(rim.d, solid(pal.shadow), 0, drop));
+      add(pal.rim, rim.d, 0, P(rim.d, solid(pal.rim)));
+      layers.push(layer(P(pill.d, `fill="url(#bg${i})"`), thin(pal.from, pal.to), () => cutP(pill.d)));
+      let gloss = null;
+      if (o.gloss) {
+        // the streak runs g px into each end: 19 px at 72 px (as before), less on a tall pill so it stays inside the round end
+        const g = Math.min(half - 37 * k, Math.sqrt(Math.max(0, half * half - (half - 10 * k) ** 2)) - 12 * k);
+        gloss = band(l, p0 - g, p1 + g, hc + half - 21 * k, 11 * k, f * 11 * k);
+        layers.push(layer(P(gloss.d, `fill="#ffffff" opacity="0.28"`), false));
+      }
+      add(pal.textShadow, d, 5 * k, P(d, solid(pal.textShadow), 0, 5 * k));
+      add(pal.text, d, 0, P(d, solid(pal.text)));
+      let b = union(rim.box, grow(rim.box, 0, -drop, 0, drop));
+      if (gloss) b = union(b, gloss.box);
       box = box ? union(box, b) : b;
     });
-    return { defs, body, box: grow(box ? union(box, L.box) : L.box, 2, 2, 2, 2) };
+    const text = union(L.box, shift(L.box, 0, 5 * k)); // with its shadow, which can drop below a short pill
+    return { defs, layers, box: grow(box ? union(box, text) : text, 2, 2, 2, 2) };
   }
-  function renderCandy(L, size, pal) {
-    const k = size / 210, lw = 7 * k, halo = 12 * k, N = 6, sx = 2.1 * k, sy = 2.4 * k;
-    const all = L.lines.map((l) => l.d).join("");
-    const st = (c, w) => `fill="${c}" stroke="${c}" stroke-width="${r2(w * 2)}" stroke-linejoin="round"`;
-    let body = "";
-    body += P(all, `${st(pal.line, lw + halo)} opacity="0.3"`, sx * N, sy * N + halo * 0.8);
-    for (let e = N; e >= 0; e--) body += P(all, st(pal.halo, lw + halo), sx * e, sy * e);
-    for (let e = N; e >= 0; e--) body += P(all, st(pal.line, lw), sx * e, sy * e);
-    for (let e = N; e >= 1; e--) body += P(all, `fill="${pal.depth}"`, sx * e, sy * e);
-    body += P(all, `fill="${pal.face}"`);
-    const pad = lw + halo + 2;
-    return { defs: "", body, box: grow(L.box, pad, pad, pad + sx * N, pad + sy * N + halo) };
+  function renderCandy(L, size, pal, o) {
+    const lw = size * o.lw / 100, halo = size * o.halo / 100, { N, a, dx, dy } = blockSteps(size, o.depth, o.dir, CANDY);
+    const t = a - rad(CANDY.dir), sop = o.shadeOp / 100; // the shade drops 0.8 × halo below the block, turned with it
+    const shx = dx * N - 0.8 * halo * Math.sin(t), shy = dy * N + 0.8 * halo * Math.cos(t);
+    const all = L.lines.map((l) => l.d).join(""), layers = [], hw = lw + halo;
+    layers.push(layer(pal.line === NONE || !sop ? "" : P(all, stroked(pal.line, hw, sop), shx, shy), thin(pal.line), () => cutP(all, shx, shy, hw)));
+    if (hw > 0.01) layers.push(stack(all, pal.halo, N, 0, dx, dy, hw));
+    if (lw > 0.01) layers.push(stack(all, pal.line, N, 0, dx, dy, lw));
+    layers.push(stack(all, pal.depth, N, 1, dx, dy, 0));
+    layers.push(layer(pal.face === NONE ? "" : P(all, solid(pal.face)), thin(pal.face), () => cutP(all)));
+    const pad = hw + 2;
+    const box = [grow(L.box, pad, pad, pad, pad), grow(shift(L.box, dx * N, dy * N), pad, pad, pad, pad),
+      grow(shift(L.box, shx, shy), pad, pad, pad, pad + 0.2 * halo)].reduce(union);
+    return { defs: "", layers, box };
   }
-  function renderPlain(L, size, pal, opts) {
-    const fill = pal.fill, oc = pal.outline, sc = pal.shade, ow = +opts.ow, sh = !!opts.shadow;
-    const all = L.lines.map((l) => l.d).join(""), so = Math.max(2, size * 0.06);
-    let body = "";
-    if (sh) body += P(all, ow ? `fill="${sc}" stroke="${sc}" stroke-width="${ow * 2}" stroke-linejoin="round"` : `fill="${sc}"`, 0, so);
-    if (ow) body += P(all, `fill="${oc}" stroke="${oc}" stroke-width="${ow * 2}" stroke-linejoin="round"`);
-    body += P(all, `fill="${fill}"`);
-    return { defs: "", body, box: grow(L.box, ow + 2, ow + 2, ow + 2, ow + 2 + (sh ? so : 0)) };
+  function renderPlain(L, size, pal, o) {
+    const ow = +o.ow, sh = !!o.shadow, all = L.lines.map((l) => l.d).join(""), layers = [];
+    const fill = pal.fill, fill2 = pal.fill2 || fill, sop = o.sOp / 100;
+    // shadow distance: o.sDist % of the size, at least 2 px at the default (as before)
+    const len = sh && o.sDist > 0 ? Math.max(Math.min(2, o.sDist / 3), size * o.sDist / 100) : 0, a = rad(o.sAng);
+    const ox = len * Math.cos(a), oy = len * Math.sin(a);
+    let defs = "", box = grow(L.box, ow + 2, ow + 2, ow + 2, ow + 2);
+    if (sh) {
+      layers.push(layer(pal.shade === NONE || !sop ? "" : P(all, ow ? stroked(pal.shade, ow, sop) : solid(pal.shade, sop), ox, oy),
+        thin(pal.shade), () => cutP(all, ox, oy, ow)));
+      box = union(box, grow(shift(L.box, ox, oy), ow + 2, ow + 2, ow + 2, ow + 2));
+    }
+    if (ow) layers.push(layer(pal.outline === NONE ? "" : P(all, stroked(pal.outline, ow)), thin(pal.outline), () => cutP(all, 0, 0, ow)));
+    let body;
+    if (fill === fill2) body = fill === NONE ? "" : P(all, solid(fill));
+    else { // "Chữ" at the cap line to "Chữ (dưới)" at the baseline
+      const g = upFill(L, "pg", stop(0, fill) + stop(1, fill2));
+      defs += g.defs;
+      body = g.body;
+    }
+    layers.push(layer(body, thin(fill, fill2), () => cutP(all)));
+    return { defs, layers, box };
   }
   const RENDER = { title3d: renderTitle3d, badge: renderBadge, candy: renderCandy, plain: renderPlain };
 
@@ -488,6 +685,7 @@
     skew: 0,                        // "Nghiêng", -30..30 degrees (+ leans right)
     rotate: 0,                      // "Xoay", -180..180 degrees (+ clockwise), the whole block
     filename: "",                   // "" = automatic name, see slug()
+    knock: false,                   // "Đục lỗ phần trong suốt": see-through layers erase what is below them, see compose()
     per: Object.fromEntries(Object.keys(STYLES).map((k) => [k, styleDefaults(k)]))
   };
   const cur = () => state.per[state.style];
@@ -496,6 +694,8 @@
   const geoOf = (s) => ({ curve: +s.curve || 0, skew: +s.skew || 0, rotate: +s.rotate || 0 });
   // opts of a style with defaults filled in, so an option added later always has a value
   const optsOf = (k) => ({ ...styleDefaults(k).opts, ...state.per[k].opts });
+  // colors of a style, a field added later taking its first palette's color
+  const colorsOf = (k) => ({ ...styleDefaults(k).colors, ...state.per[k].colors });
   // The text actually drawn. CHỮ HOA is applied here only.
   const drawnText = () => (state.upper ? state.text.toLocaleUpperCase("vi") : state.text);
 
@@ -536,11 +736,11 @@
     missing.clear();
     const { size, lh, align, style } = state, track = state.track * size / 100;
     const L = layout(drawnText() || " ", state.font, size, track, lh, align, geoOf(state));
-    const r = RENDER[style](L, size, cur().colors, optsOf(style));
+    const r = RENDER[style](L, size, colorsOf(style), optsOf(style));
     const b = r.box.map((v, i) => (i < 2 ? Math.floor(v) : Math.ceil(v)));
-    const w = b[2] - b[0], h = b[3] - b[1];
+    const w = b[2] - b[0], h = b[3] - b[1], c = compose(r.layers, !!state.knock, b), defs = r.defs + c.defs;
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="${b[0]} ${b[1]} ${w} ${h}">` +
-                (r.defs ? `<defs>${r.defs}</defs>` : "") + r.body + `</svg>`;
+                (defs ? `<defs>${defs}</defs>` : "") + c.body + `</svg>`;
     return { svg, w, h };
   }
   function render() {
@@ -567,31 +767,62 @@
     el.setSelectionRange(v.length - s, v.length - s);
   }
   let builtFor = null; // the style whose palette, color and option controls are in the DOM
+  const closedSecs = new Set(); // "style/section" of option sections the user folded
+  let activeK = null;           // the color field "Màu nhanh" applies to (UI only, not part of state)
+  const decs = (o) => (String(o.step || 1).split(".")[1] || "").length;
+  const fmtOpt = (o, v) => +(+v).toFixed(decs(o)) + (o.unit || "");
+  function optControl(o) {
+    const id = "opt-" + o.key, row = `data-row="${o.key}"`;
+    if (o.type === "check") return `<label class="check" ${row}><input type="checkbox" id="${id}" data-opt="${o.key}"> ${o.label}` +
+        `<small class="optnote" id="${id}-n"></small></label>`;
+    if (o.type === "select") return `<label class="field" ${row}><span>${o.label}</span><select id="${id}" data-opt="${o.key}">` +
+      o.options.map(([v, l]) => `<option value="${v}">${l}</option>`).join("") + `</select></label>`;
+    return `<label class="field" ${row}><span>${o.label} <b id="${id}-v"></b></span>` +
+      `<input type="range" id="${id}" data-opt="${o.key}" min="${o.min}" max="${o.max}" step="${o.step || 1}" title="Nhấp đúp để về mặc định."></label>`;
+  }
   function buildStyleControls() {
     const S = STYLES[state.style], names = Object.keys(S.palettes);
     $("palette").innerHTML = names.map((p) => `<option>${p}</option>`).join("") + `<option value="${CUSTOM}" hidden>Tuỳ chỉnh</option>`;
+    // one row per color: picker, name (opacity below it), HEX, opacity, ⊘
     $("colors").innerHTML = S.fields.map(([k, label]) =>
-      `<div class="swatch" data-k="${k}"><label class="pick"><input type="color" data-k="${k}" value="${S.palettes[names[0]][k]}" aria-label="${label}"></label>` +
-      `<span>${label}<small></small></span>` +
+      `<div class="swatch" data-k="${k}" data-pct="100" title="Bấm để chọn ô này cho Màu nhanh">` +
+      `<label class="pick"><input type="color" class="rgb" data-k="${k}" value="${rgbOf(S.palettes[names[0]][k])}" aria-label="${label}"></label>` +
+      `<span class="nm">${label}<small></small></span>` +
+      `<input type="text" class="hex" data-k="${k}" maxlength="7" spellcheck="false" autocomplete="off" aria-label="${label}: mã HEX" title="Mã HEX: #RRGGBB hoặc #RGB">` +
+      `<input type="range" class="alpha" data-k="${k}" min="0" max="100" step="1" aria-label="${label}: độ mờ" title="Độ mờ: 100% là đặc, 0% là trong suốt">` +
       `<button type="button" class="clear" aria-pressed="false" title="Không màu (trong suốt)" aria-label="${label}: không màu">⊘</button></div>`).join("");
-    $("opts").innerHTML = S.opts.map((o) => {
-      const id = "opt-" + o.key;
-      if (o.type === "check") return `<label class="check"><input type="checkbox" id="${id}" data-opt="${o.key}"> ${o.label}</label>`;
-      if (o.type === "select") return `<label class="field"><span>${o.label}</span><select id="${id}" data-opt="${o.key}">` +
-        o.options.map(([v, l]) => `<option value="${v}">${l}</option>`).join("") + `</select></label>`;
-      return `<label class="field"><span>${o.label} <b id="${id}-v"></b></span>` +
-        `<input type="range" id="${id}" data-opt="${o.key}" min="${o.min}" max="${o.max}" step="${o.step || 1}"></label>`;
-    }).join("");
+    // options, in collapsible sections where the style names them
+    let html = "", open = false;
+    for (const o of S.opts) {
+      if (o.sec) {
+        if (open) html += "</div></details>";
+        html += `<details class="optsec" data-sec="${o.sec}"${closedSecs.has(state.style + "/" + o.sec) ? "" : " open"}>` +
+          `<summary>${o.sec}</summary><div class="optbody">`;
+        open = true;
+      }
+      html += optControl(o);
+    }
+    $("opts").innerHTML = html + (open ? "</div></details>" : "");
     $("styleOpts").hidden = !S.opts.length;
     builtFor = state.style;
   }
-  // A transparent swatch keeps the last real color in its picker, so turning ⊘ off brings it back.
+  const swatchOf = (k) => $("colors").querySelector(`.swatch[data-k="${k}"]`);
+  const activeField = () => (STYLES[state.style].fields.some(([k]) => k === activeK) ? activeK : STYLES[state.style].fields[0][0]);
+  // opacity a swatch had before ⊘, used when it gets a color again (never 0, which would look like nothing happened)
+  const lastPct = (k) => +swatchOf(k).dataset.pct || 100;
+  // A transparent swatch keeps the last real color (and opacity) in its controls, so turning ⊘ off brings it back.
   function setSwatch(s, color) {
-    const none = color === NONE, input = s.querySelector("input");
-    if (!none) input.value = color;
+    const none = color === NONE, rgb = s.querySelector(".rgb"), hex = s.querySelector(".hex");
+    if (!none) { rgb.value = rgbOf(color); s.dataset.pct = pctOf(color); }
+    const pct = none ? 0 : pctOf(color);
     s.classList.toggle("none", none);
+    s.classList.toggle("on", s.dataset.k === activeField());
     s.querySelector(".clear").setAttribute("aria-pressed", none);
-    s.querySelector("small").textContent = none ? "Trong suốt" : input.value;
+    s.querySelector("small").textContent = none ? "Trong suốt" : pct + "%";
+    s.querySelector(".alpha").value = pct;
+    s.style.setProperty("--pct", pct / 100);
+    if (!(document.activeElement === hex && parseHex(hex.value) === rgb.value)) setText(hex, rgb.value);
+    hex.classList.remove("bad");
   }
   function syncUI() {
     const S = STYLES[state.style], per = cur(), opts = optsOf(state.style);
@@ -604,12 +835,17 @@
     $("font").value = state.font;
     if (builtFor !== state.style) buildStyleControls();
     $("palette").value = per.palette;
-    document.querySelectorAll("#colors .swatch").forEach((s) => setSwatch(s, per.colors[s.dataset.k]));
+    const colors = colorsOf(state.style);
+    document.querySelectorAll("#colors .swatch").forEach((s) => setSwatch(s, colors[s.dataset.k]));
+    $("quickFor").textContent = (S.fields.find(([k]) => k === activeField()) || [])[1];
+    $("knock").checked = !!state.knock;
     for (const o of S.opts) {
       const el = $("opt-" + o.key), v = opts[o.key];
       if (o.type === "check") el.checked = !!v;
       else el.value = v;
-      if (o.type === "range") $("opt-" + o.key + "-v").textContent = v + (o.unit || "");
+      if (o.type === "range") $("opt-" + o.key + "-v").textContent = fmtOpt(o, v);
+      if (o.note) $("opt-" + o.key + "-n").textContent = o.note(state);
+      $("opts").querySelector(`[data-row="${o.key}"]`).hidden = !!o.when && !opts[o.when];
     }
     $("size").value = state.size; $("sizeV").textContent = state.size + " px";
     $("track").value = state.track; $("trackV").textContent = state.track;
@@ -643,23 +879,76 @@
       : (o.options.find(([ov]) => String(ov) === e.target.value) || [e.target.value])[0]; // keeps the option's own type
     change((s) => { s.per[s.style].opts[k] = v; }, "opt:" + k);
   });
+  $("opts").addEventListener("dblclick", (e) => { // double-click a slider: back to its default
+    const k = e.target.dataset.opt, o = k && STYLES[state.style].opts.find((x) => x.key === k);
+    if (o && o.type === "range") change((s) => { s.per[s.style].opts[k] = o.value; });
+  });
+  $("opts").addEventListener("toggle", (e) => { // remember folded sections (toggle does not bubble)
+    const sec = e.target.dataset && e.target.dataset.sec;
+    if (sec) closedSecs[e.target.open ? "delete" : "add"](state.style + "/" + sec);
+  }, true);
 
-  // colors
+  // colors: picker, HEX, opacity and ⊘ per field; "Màu nhanh" applies to the active field
+  function setColor(k, fn, key) {
+    change((s) => {
+      const p = s.per[s.style];
+      p.colors[k] = fn(k in p.colors ? p.colors[k] : colorsOf(s.style)[k]);
+      p.palette = CUSTOM;
+    }, key);
+  }
+  const keepPct = (k, c) => (c === NONE ? lastPct(k) : pctOf(c)); // opacity a new rgb gets
+  function setActive(k) {
+    if (activeK === k) return;
+    activeK = k;
+    document.querySelectorAll("#colors .swatch").forEach((s) => s.classList.toggle("on", s.dataset.k === k));
+    $("quickFor").textContent = (STYLES[state.style].fields.find(([f]) => f === k) || [])[1];
+  }
+  $("colors").addEventListener("pointerdown", (e) => { const sw = e.target.closest(".swatch"); if (sw) setActive(sw.dataset.k); });
+  $("colors").addEventListener("focusin", (e) => { const sw = e.target.closest(".swatch"); if (sw) setActive(sw.dataset.k); });
   $("colors").addEventListener("input", (e) => {
-    const k = e.target.dataset.k;
+    const t = e.target, k = t.dataset.k;
     if (!k) return;
-    change((s) => { const p = s.per[s.style]; p.colors[k] = e.target.value; p.palette = CUSTOM; }, "color:" + k);
+    if (t.classList.contains("rgb")) setColor(k, (c) => withPct(t.value, keepPct(k, c)), "color:" + k);
+    else if (t.classList.contains("alpha")) setColor(k, (c) => withPct(c === NONE ? swatchOf(k).querySelector(".rgb").value : rgbOf(c), +t.value), "alpha:" + k);
+    else if (t.classList.contains("hex")) {
+      t.classList.remove("bad");
+      // a full 6-digit code applies while typing; 3-digit codes wait for Enter or leaving the box
+      if (/^#?[0-9a-f]{6}$/i.test(t.value.trim())) setColor(k, (c) => withPct(parseHex(t.value), keepPct(k, c)), "hex:" + k);
+    }
+  });
+  let noteTimer = 0;
+  $("colors").addEventListener("change", (e) => {
+    const t = e.target, k = t.dataset.k;
+    if (!k || !t.classList.contains("hex")) return;
+    const v = parseHex(t.value), n = $("colorNote");
+    if (v) { setColor(k, (c) => withPct(v, keepPct(k, c)), "hex:" + k); return; }
+    const typed = t.value.trim();
+    setText(t, swatchOf(k).querySelector(".rgb").value); // not applied: back to the current color
+    if (!typed) return;
+    t.classList.add("bad");
+    n.textContent = `Mã HEX "${typed.slice(0, 12)}" không hợp lệ. Dùng dạng #RRGGBB hoặc #RGB, ví dụ #7ff0d2.`;
+    n.hidden = false;
+    clearTimeout(noteTimer);
+    noteTimer = setTimeout(() => { n.hidden = true; t.classList.remove("bad"); }, 4000);
   });
   $("colors").addEventListener("click", (e) => {
     const b = e.target.closest(".clear");
     if (!b) return;
-    const sw = b.closest(".swatch"), k = sw.dataset.k;
-    change((s) => {
-      const p = s.per[s.style];
-      p.colors[k] = p.colors[k] === NONE ? sw.querySelector("input").value : NONE;
-      p.palette = CUSTOM;
-    });
+    const k = b.closest(".swatch").dataset.k;
+    setColor(k, (c) => (c === NONE ? withPct(swatchOf(k).querySelector(".rgb").value, lastPct(k)) : NONE));
   });
+  // "Màu nhanh": NeoPop colors taken from the palettes
+  const QUICK = [["#ffffff", "Trắng"], ["#f3fffb", "Trắng bạc hà"], ["#7ff0d2", "Bạc hà"], ["#22e1c7", "Ngọc"], ["#9bff5a", "Xanh chanh"],
+    ["#fff06a", "Vàng chanh"], ["#ffd84d", "Vàng"], ["#ff8a3d", "Cam"], ["#ff5fb8", "Hồng"], ["#ff8fc6", "Hồng kẹo"],
+    ["#a47bff", "Tím nhạt"], ["#7a4dff", "Tím"], ["#4b22c8", "Tím đậm"], ["#27c8ff", "Xanh trời"], ["#2e2a6b", "Tím than"], ["#1a0b5c", "Tím đêm"]];
+  $("quick").innerHTML = QUICK.map(([c, n]) => `<button type="button" class="dot" data-c="${c}" style="background:${c}" title="${n} ${c}" aria-label="${n}"></button>`).join("");
+  $("quick").addEventListener("click", (e) => {
+    const b = e.target.closest(".dot");
+    if (!b) return;
+    const k = activeField();
+    setColor(k, (c) => withPct(b.dataset.c, keepPct(k, c)));
+  });
+  $("knock").addEventListener("change", (e) => change((s) => { s.knock = e.target.checked; }));
   function usePalette(name) {
     change((s) => {
       const p = s.per[s.style], pals = STYLES[s.style].palettes;

@@ -35,7 +35,15 @@
 
     <div class="field">
       <span>Màu <button type="button" id="resetColors" class="link">Đặt lại</button></span>
+      <!-- One row per color of the style: picker, name, HEX, opacity, ⊘ (built by app.js). -->
       <div class="colors" id="colors"></div>
+      <p class="note" id="colorNote" role="status" hidden></p>
+      <div class="quick">
+        <small>Màu nhanh cho <b id="quickFor"></b> <i>(bấm một ô màu ở trên để đổi ô)</i></small>
+        <div class="dots" id="quick"></div>
+      </div>
+      <label class="check knock" title="Phần đặt trong suốt (⊘) hoặc độ mờ dưới 100% sẽ khoét xuyên các lớp bên dưới, nhìn thẳng ra nền.">
+        <input id="knock" type="checkbox"> Đục lỗ phần trong suốt</label>
     </div>
 
     <div class="grid2">
@@ -64,7 +72,7 @@
 
     <!-- Filled from STYLES[style].opts by app.js; hidden when the style has none. -->
     <div id="styleOpts" class="field styleopts" hidden>
-      <span>Tuỳ chỉnh kiểu</span>
+      <span>Tuỳ chỉnh kiểu <small class="unit">% = phần trăm cỡ chữ</small></span>
       <div id="opts" class="opts"></div>
     </div>
   </section>
