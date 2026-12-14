@@ -8,6 +8,13 @@ Gõ chữ tiếng Việt, chọn kiểu NeoPop rồi tải về SVG hoặc PNG n
 - **Candy viền**: font NeoPop Candy VN, viền tím than, khối pastel, viền sticker trắng.
 - **Chữ trơn**: một màu, viền và bóng đổ tuỳ chọn.
 
+## Tiện ích
+- **Hoàn tác / làm lại**: nút ↶ ↷ hoặc Ctrl+Z, Ctrl+Shift+Z, Ctrl+Y (⌘ trên Mac).
+- **Tự đổi sang CHỮ HOA**: chỉ đổi khi dựng chữ, nội dung đã gõ giữ nguyên.
+- **Tên file**: để trống thì dùng tên tự động; ký tự không hợp lệ bị bỏ, giữ tiếng Việt có dấu.
+- **Sao chép**: chép PNG (theo độ phân giải đang chọn) vào bộ nhớ tạm để dán thẳng vào Canva bằng Ctrl+V.
+- Mỗi kiểu nhớ riêng bộ màu, màu và phần "Tuỳ chỉnh kiểu", đổi kiểu rồi quay lại không mất.
+
 ## Cách hoạt động
 `glyphs.js` chứa nét vector của cả 4 font. Trang ghép nét thành path SVG ngay trong trình duyệt nên file xuất ra không phụ thuộc font. PNG được vẽ từ chính SVG đó.
 

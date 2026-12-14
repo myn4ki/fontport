@@ -19,6 +19,7 @@
       <span>Nội dung</span>
       <textarea id="text" rows="3" spellcheck="false">THI THỬ</textarea>
     </label>
+    <label class="check upper"><input id="upper" type="checkbox"> Tự đổi sang CHỮ HOA</label>
 
     <div class="field">
       <span>Kiểu chữ</span>
@@ -48,22 +49,31 @@
       </label>
     </div>
 
-    <div id="plainOpts" class="plain">
-      <label class="field"><span>Độ dày viền <b id="owV"></b></span><input id="ow" type="range" min="0" max="30" step="1" value="0"></label>
-      <label class="check"><input id="shadow" type="checkbox"> Bóng đổ cứng</label>
+    <!-- Filled from STYLES[style].opts by app.js; hidden when the style has none. -->
+    <div id="styleOpts" class="field styleopts" hidden>
+      <span>Tuỳ chỉnh kiểu</span>
+      <div id="opts" class="opts"></div>
     </div>
   </section>
 
   <section class="card preview" aria-label="Xem trước">
+    <div class="history">
+      <button type="button" id="undo" class="iconbtn" aria-label="Hoàn tác" disabled>↶</button>
+      <button type="button" id="redo" class="iconbtn" aria-label="Làm lại" disabled>↷</button>
+    </div>
     <div class="stage checker" id="stage"><div id="out"></div></div>
     <p class="meta" id="meta"></p>
+    <label class="field fname"><span>Tên file</span>
+      <input id="fname" type="text" spellcheck="false" autocomplete="off" maxlength="200"></label>
     <div class="actions">
       <button id="dlSvg" class="btn primary">Tải SVG</button>
       <div class="pngGroup">
         <button id="dlPng" class="btn">Tải PNG</button>
         <select id="scale" aria-label="Độ phân giải PNG"><option value="1">1×</option><option value="2" selected>2×</option><option value="4">4×</option></select>
+        <button id="copyPng" class="btn" title="Sao chép ảnh PNG để dán thẳng vào Canva">Sao chép</button>
       </div>
     </div>
+    <p class="toast" id="toast" role="status" aria-live="polite"></p>
   </section>
 
   <section class="card help">
