@@ -49,6 +49,19 @@
       </label>
     </div>
 
+    <!-- Shared by every style: state.curve, state.skew, state.rotate (see layout() in app.js). -->
+    <div class="field group" role="group" aria-labelledby="warpT">
+      <span><span id="warpT">Biến dạng</span> <button type="button" id="resetWarp" class="link">Đặt lại</button></span>
+      <label class="field"><span>Uốn cong <b id="curveV"></b></span>
+        <input id="curve" type="range" min="-100" max="100" step="1" value="0" title="Kéo sang phải: cong lên, sang trái: cong xuống. Nhấp đúp để về 0."></label>
+      <div class="grid2">
+        <label class="field"><span>Nghiêng <b id="skewV"></b></span>
+          <input id="skew" type="range" min="-30" max="30" step="1" value="0" title="Nhấp đúp để về 0."></label>
+        <label class="field"><span>Xoay <b id="rotateV"></b></span>
+          <input id="rotate" type="range" min="-180" max="180" step="1" value="0" title="Nhấp đúp để về 0."></label>
+      </div>
+    </div>
+
     <!-- Filled from STYLES[style].opts by app.js; hidden when the style has none. -->
     <div id="styleOpts" class="field styleopts" hidden>
       <span>Tuỳ chỉnh kiểu</span>

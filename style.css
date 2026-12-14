@@ -65,7 +65,9 @@ input[type=color] { height: 42px; padding: 4px; }
 .link:hover { text-decoration: underline; }
 .check { display: flex; gap: 8px; align-items: center; font-weight: 600; color: var(--indigo); }
 .upper { margin: -6px 0 14px; font-size: 14px; }
-.styleopts { border-top: 2px dashed var(--line); padding-top: 14px; }
+.styleopts, .group { border-top: 2px dashed var(--line); padding-top: 14px; }
+.group .field { margin-bottom: 8px; }
+.group .field > span { text-transform: none; letter-spacing: 0; }
 .styleopts[hidden] { display: none; }
 .opts .field:last-child { margin-bottom: 0; }
 .opts .check + .check, .opts .field + .check { margin-top: 8px; }
