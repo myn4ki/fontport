@@ -11,5 +11,10 @@ Gõ chữ tiếng Việt, chọn kiểu NeoPop rồi tải về SVG hoặc PNG n
 ## Cách hoạt động
 `glyphs.js` chứa nét vector của cả 4 font. Trang ghép nét thành path SVG ngay trong trình duyệt nên file xuất ra không phụ thuộc font. PNG được vẽ từ chính SVG đó.
 
-## Font
+## Font của bạn
+Bấm **+ Tải font lên** (hoặc kéo thả file vào trang) để dùng font riêng: .ttf, .otf, .woff. Font chỉ được đọc ngay trong trình duyệt, không gửi lên đâu. Ký tự nào font không có sẽ được báo và thay bằng dấu ?.
+
+Đọc font bằng [opentype.js](https://github.com/opentypejs/opentype.js) (MIT, xem `vendor/opentype.LICENSE`).
+
+## Font NeoPop
 Thư mục `fonts/` có các file TTF: NeoPop Display VN Black, NeoPop Display VN, NeoPop Text VN, NeoPop Candy VN.

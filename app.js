@@ -51,8 +51,54 @@
       return cmd + o.join(" ");
     });
   }
+  // A font the user uploaded is read with opentype.js; its glyphs are converted on first use
+  // into the same [advance, path (y down), bbox (y up)] form as the built-in fonts.
+  function otOne(font, ch) {
+    const g = font.ot.charToGlyph(ch);
+    if (!g || g.index === 0) return null;
+    const d = g.getPath(0, 0, font.upm).commands.map((c) =>
+      c.type === "M" || c.type === "L" ? c.type + r2(c.x) + " " + r2(c.y)
+      : c.type === "Q" ? "Q" + [c.x1, c.y1, c.x, c.y].map(r2).join(" ")
+      : c.type === "C" ? "C" + [c.x1, c.y1, c.x2, c.y2, c.x, c.y].map(r2).join(" ")
+      : "Z").join("");
+    const bb = d ? g.getBoundingBox() : null;
+    return [g.advanceWidth, d, bb ? [bb.x1, bb.y1, bb.x2, bb.y2] : null];
+  }
+  function otGlyph(font, ch) {
+    if (ch in font.glyphs) return font.glyphs[ch];
+    let v = otOne(font, ch);
+    // No precomposed glyph (common for Vietnamese): stack the base letter and its combining marks.
+    // Keep as much composed as the font has, e.g. "ử" -> "ư" + hook above.
+    const parts = [];
+    if (!v) for (const m of ch.normalize("NFD")) {
+      const joined = parts.length ? (parts[parts.length - 1] + m).normalize("NFC") : "";
+      if (joined.length === 1 && otOne(font, joined)) parts[parts.length - 1] = joined; else parts.push(m);
+    }
+    if (parts.length > 1) {
+      const gs = parts.map((p) => otOne(font, p));
+      if (gs.every(Boolean)) {
+        let x = 0, d = "", box = null;
+        for (const g of gs) {
+          if (g[1]) d += x ? movePath(g[1], 1, x, 0) : g[1];
+          if (g[2]) {
+            const b = [g[2][0] + x, g[2][1], g[2][2] + x, g[2][3]];
+            box = box ? [Math.min(box[0], b[0]), Math.min(box[1], b[1]), Math.max(box[2], b[2]), Math.max(box[3], b[3])] : b;
+          }
+          x += g[0];
+        }
+        v = [x, d, box];
+      }
+    }
+    font.glyphs[ch] = v;
+    return v;
+  }
+  const missing = new Set();
   function glyphFor(font, ch) {
-    return font.glyphs[ch] || font.glyphs[ch.toUpperCase()] || font.glyphs[ch.normalize("NFC")] || font.glyphs["?"];
+    const get = font.ot ? (c) => otGlyph(font, c) : (c) => font.glyphs[c];
+    const g = get(ch) || get(ch.toUpperCase());
+    if (g) return g;
+    if (!/\s/.test(ch)) missing.add(ch);
+    return get("?") || get(" ");
   }
   // returns lines [{d, w, box:[x0,y0,x1,y1], base, x}] and overall box
   function layout(text, fontKey, size, track, lh, align) {
@@ -152,6 +198,7 @@
 
   function buildSVG() {
     const text = $("text").value || " ";
+    missing.clear();
     const size = +$("size").value, track = +$("track").value * size / 100, lh = +$("lh").value;
     const L = layout(text, $("font").value, size, track, lh, $("align").value);
     const r = RENDER[style](L, size, readColors());
@@ -175,8 +222,63 @@
       current = buildSVG();
       $("out").innerHTML = current.svg;
       $("meta").textContent = `Kích thước: ${current.w} × ${current.h} px · SVG ${(current.svg.length / 1024).toFixed(1)} KB`;
+      showNote();
     }, 30);
   }
+
+  // ------------------------------------------------------------ user fonts
+  let uploadMsg = null, userCount = 0;
+  function showNote() {
+    const n = $("fontNote"), warn = missing.size ? `Font này thiếu ký tự: ${[...missing].join(" ")} (đã thay bằng dấu ?).` : "";
+    const msg = [uploadMsg && uploadMsg.text, warn].filter(Boolean).join(" ");
+    n.hidden = !msg;
+    n.textContent = msg;
+    n.className = "note" + (uploadMsg && uploadMsg.ok && !warn ? " ok" : "");
+  }
+  function fillFonts() {
+    const sel = $("font"), keep = sel.value;
+    const opts = (own) => Object.entries(FONTS).filter(([, f]) => !!f.ot === own).map(([k, f]) => `<option value="${k}">${f.name}</option>`).join("");
+    sel.innerHTML = `<optgroup label="NeoPop">${opts(false)}</optgroup>` + (userCount ? `<optgroup label="Font của bạn">${opts(true)}</optgroup>` : "");
+    if (keep && FONTS[keep]) sel.value = keep;
+  }
+  async function addFontFiles(files) {
+    let last = null;
+    const added = [], failed = [];
+    for (const file of files) {
+      try {
+        if (/\.woff2$/i.test(file.name)) throw new Error("woff2");
+        const ot = opentype.parse(await file.arrayBuffer());
+        const fn = ot.names.fullName || {};
+        const name = fn.en || Object.values(fn)[0] || file.name.replace(/\.[^.]+$/, "");
+        const os2 = ot.tables.os2;
+        last = "user-" + (++userCount);
+        FONTS[last] = { name, upm: ot.unitsPerEm, cap: (os2 && os2.sCapHeight) || Math.round(ot.ascender * 0.7), glyphs: {}, ot };
+        added.push(name);
+      } catch (e) {
+        failed.push(file.name);
+      }
+    }
+    fillFonts();
+    if (last) $("font").value = last;
+    uploadMsg = {
+      ok: !failed.length,
+      text: (added.length ? `Đã thêm: ${added.join(", ")}. Font chỉ được đọc trên máy bạn, tải lại trang thì cần thêm lại.` : "") +
+            (failed.length ? ` Không đọc được: ${failed.join(", ")} (hỗ trợ .ttf, .otf, .woff).` : "")
+    };
+    update();
+  }
+  $("uploadBtn").addEventListener("click", () => $("fontFile").click());
+  $("fontFile").addEventListener("change", (e) => { addFontFiles([...e.target.files]); e.target.value = ""; });
+  const isFont = (f) => /\.(ttf|otf|woff2?)$/i.test(f.name);
+  document.addEventListener("dragover", (e) => {
+    if ([...e.dataTransfer.items].some((i) => i.kind === "file")) { e.preventDefault(); document.querySelector(".controls").classList.add("drop"); }
+  });
+  document.addEventListener("dragleave", (e) => { if (!e.relatedTarget) document.querySelector(".controls").classList.remove("drop"); });
+  document.addEventListener("drop", (e) => {
+    document.querySelector(".controls").classList.remove("drop");
+    const files = [...e.dataTransfer.files].filter(isFont);
+    if (files.length) { e.preventDefault(); addFontFiles(files); }
+  });
   // ------------------------------------------------------------ colors
   const CUSTOM = "__custom";
   function readColors() {
@@ -216,7 +318,7 @@
   function pickStyle(key) {
     style = key;
     document.querySelectorAll("#styles button").forEach((b) => b.classList.toggle("on", b.dataset.k === key));
-    $("font").value = STYLES[key].font;
+    if (!FONTS[$("font").value] || !FONTS[$("font").value].ot) $("font").value = STYLES[key].font; // keep an uploaded font
     $("size").value = STYLES[key].size;
     fillPalettes();
     update();
@@ -237,7 +339,7 @@
   $("styles").innerHTML = Object.entries(STYLES).map(([k, s]) =>
     `<button type="button" role="radio" data-k="${k}"><strong>${s.label}</strong><small>${s.hint}</small></button>`).join("");
   $("styles").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) pickStyle(b.dataset.k); });
-  $("font").innerHTML = Object.entries(FONTS).map(([k, f]) => `<option value="${k}">${f.name}</option>`).join("");
+  fillFonts();
   $("examples").innerHTML = EXAMPLES.map((t) => `<button type="button">${t}</button>`).join("");
   $("examples").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) { $("text").value = b.textContent; update(); } });
   ["text", "font", "size", "track", "lh", "align", "ow", "shadow"].forEach((id) => $(id).addEventListener("input", update));

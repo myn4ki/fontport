@@ -27,9 +27,11 @@
     </div>
 
     <div class="grid2">
-      <label class="field"><span>Font</span><select id="font"></select></label>
+      <div class="field"><span>Font <button type="button" id="uploadBtn" class="link">+ Tải font lên</button></span><select id="font" aria-label="Font"></select>
+        <input id="fontFile" type="file" accept=".ttf,.otf,.woff,font/ttf,font/otf,font/woff" multiple hidden></div>
       <label class="field"><span>Màu có sẵn</span><select id="palette"></select></label>
     </div>
+    <p class="note" id="fontNote" hidden></p>
 
     <div class="field">
       <span>Màu <button type="button" id="resetColors" class="link">Đặt lại</button></span>
@@ -74,6 +76,7 @@
 <footer class="foot">Fontport · Bộ font NeoPop VN, hỗ trợ đầy đủ tiếng Việt</footer>
 
 <script src="glyphs.js"></script>
+<script src="vendor/opentype.min.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
